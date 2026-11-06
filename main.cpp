@@ -3,6 +3,13 @@
 #include <iostream>
 #include <vector>
 
+#if defined(__APPLE__) || defined(__MACH__)
+    #define CLICK_STANGA 1
+#else
+    #define CLICK_STANGA WM_LBUTTONDOWN
+#endif
+
+#define ESC 27
 #define MAX 20
 #define FUNDAL CYAN
 
@@ -24,24 +31,106 @@ int TablaDeJoc[MAX][MAX] = {0};
 void drawBoard();
 void afiseazaScor();
 void deseneazaPiesa(int linia, int coloana, int culoare);
-void updateTablaDeJoc(int tabla[MAX][MAX], const std::vector<Pozitie>& jucator1, const std::vector<Pozitie>& jucator2);
+void updateTablaDeJoc(int tabla[MAX][MAX] = TablaDeJoc, const std::vector<Pozitie>& jucator1 = primulJucator, const std::vector<Pozitie>& jucator2 = alDoileaJucator);
+void mutarePiesa(int jucator);
 
 int main(){
     char titlu[12] = "Razboi in 8";
     initwindow(800, 600, titlu);
+
     drawBoard();
+
+    updateTablaDeJoc();
     afiseazaScor();
-    updateTablaDeJoc(TablaDeJoc, primulJucator, alDoileaJucator);
+
+    getch();
+    mutarePiesa(1);
+
+    updateTablaDeJoc();
+    afiseazaScor();
+
     getch();
     closegraph();
     return 0;
 }
+
+void mutarePiesa(int jucator)
+{
+    int linia1, coloana1, linia2, coloana2, x, y;
+    bool piesaValida = false;
+    bool destinatieValida = false;
+    do {
+        if (kbhit()) {
+            if (getch() == ESC) {
+                closegraph();
+                exit(0);
+            }
+        }
+        if(ismouseclick(CLICK_STANGA))
+        {
+            clearmouseclick(CLICK_STANGA);
+            x = mousex(); 
+            y = mousey();
+            linia1=(y-sus)/latura+1; 
+            coloana1=(x-stanga)/latura+1;
+
+            if (linia1 >= 1 && linia1 <= 8 && coloana1 >= 1 && coloana1 <= 8) {
+                if (TablaDeJoc[linia1][coloana1] == jucator) {
+                    piesaValida = true;
+                }
+            }
+        }
+        delay(10);
+    } while (!piesaValida);
+    
+
+    while (ismouseclick(CLICK_STANGA)) {
+        clearmouseclick(CLICK_STANGA);
+    }
+    do {
+        if (kbhit()) {
+            if (getch() == ESC) {
+                closegraph();
+                exit(0);
+            }
+        }
+
+        if(ismouseclick(CLICK_STANGA))
+        {
+            clearmouseclick(CLICK_STANGA);
+            x = mousex(); 
+            y = mousey();
+            linia2 = (y - sus) / latura + 1; 
+            coloana2 = (x - stanga) / latura + 1;
+
+            if (linia2 >= 1 && linia2 <=8 && coloana2 >= 1 && coloana2 <=8){
+                destinatieValida = true;
+            }
+        }
+        delay(10);
+    } while (!destinatieValida);
+    
+
+    std::vector<Pozitie>& jucatorCurent = (jucator == 1) ? primulJucator : alDoileaJucator;
+    for (auto it = jucatorCurent.begin(); it != jucatorCurent.end(); ++it) {
+        if (it->linie == linia1 && it->coloana == coloana1) {
+            jucatorCurent.erase(it);
+            break;
+        }
+    }
+
+    jucatorCurent.push_back({linia2, coloana2});
+    TablaDeJoc[linia1][coloana1] = 0;
+    TablaDeJoc[linia2][coloana2] = jucator;
+}
+
 
 void updateTablaDeJoc(int tabla[MAX][MAX], const std::vector<Pozitie>& jucator1, const std::vector<Pozitie>& jucator2){
     //resetam tabla
     for (int i = 1; i <= 8; i++) {
         for (int j = 1; j <= 8; j++) {
             tabla[i][j] = 0;
+            deseneazaPiesa(i, j, FUNDAL);
         }
     }
 
