@@ -1,14 +1,9 @@
-#include <graphics.h>
+#include "graphics.h"
 #include <cstdio>
 #include <iostream>
 #include <vector>
 
-#if defined(__APPLE__) || defined(__MACH__)
-    #define CLICK_STANGA 1
-#else
-    #define CLICK_STANGA WM_LBUTTONDOWN
-#endif
-
+#define CLICK_STANGA WM_LBUTTONDOWN
 #define ESC 27
 #define MAX 20
 #define FUNDAL CYAN
@@ -17,8 +12,11 @@ struct Pozitie{
     int linie, coloana;
 };
 
-std::vector<Pozitie> primulJucator = {{8,1}, {8,3}, {8,5}, {8,7}, {7, 2}, {7,4}, {7,6}, {7,8}};
-std::vector<Pozitie> alDoileaJucator = {{1,2}, {1,4}, {1,6}, {1,8}, {2, 1}, {2,3}, {2,5}, {2,7}};
+Pozitie arrayJucator1[] = {{8,1}, {8,3}, {8,5}, {8,7}, {7,2}, {7,4}, {7,6}, {7,8}};
+Pozitie arrayJucator2[] = {{1,2}, {1,4}, {1,6}, {1,8}, {2,1}, {2,3}, {2,5}, {2,7}};
+
+std::vector<Pozitie> primulJucator(arrayJucator1, arrayJucator1 + sizeof(arrayJucator1) / sizeof(Pozitie));
+std::vector<Pozitie> alDoileaJucator(arrayJucator2, arrayJucator2 + sizeof(arrayJucator2) / sizeof(Pozitie));
 
 const int DIMENSIUNE_TABLA = 8;
 int stanga = 0, sus = 0, latura = 0;
@@ -38,16 +36,25 @@ int main(){
     char titlu[12] = "Razboi in 8";
     initwindow(800, 600, titlu);
 
-    drawBoard();
+	drawBoard();
+	afiseazaScor();
+	updateTablaDeJoc();
+	bool jocTerminat = false;
+	int jucatorCurent = 1;
 
-    updateTablaDeJoc();
-    afiseazaScor();
-
-    getch();
-    mutarePiesa(1);
-
-    updateTablaDeJoc();
-    afiseazaScor();
+	while (!jocTerminat) {
+		if (kbhit()) {
+			if (getch() == 27) {
+				jocTerminat = true;
+				break; 
+			}
+		}
+		mutarePiesa(jucatorCurent);
+		updateTablaDeJoc();
+		afiseazaScor();
+		delay(10);        
+		jucatorCurent = (jucatorCurent == 1) ? 2 : 1;
+	}
 
     getch();
     closegraph();
@@ -119,7 +126,8 @@ void mutarePiesa(int jucator)
         }
     }
 
-    jucatorCurent.push_back({linia2, coloana2});
+	Pozitie nouaPozitie = {linia2, coloana2};
+	jucatorCurent.push_back(nouaPozitie);
     TablaDeJoc[linia1][coloana1] = 0;
     TablaDeJoc[linia2][coloana2] = jucator;
 }
@@ -134,15 +142,15 @@ void updateTablaDeJoc(int tabla[MAX][MAX], const std::vector<Pozitie>& jucator1,
         }
     }
 
-    for (const Pozitie& piesa : jucator1){
-        tabla[piesa.linie][piesa.coloana] = 1;
-        deseneazaPiesa(piesa.linie, piesa.coloana, culoare[1]);
-    }
+	for (size_t i = 0; i < jucator1.size(); i++) {
+		tabla[jucator1[i].linie][jucator1[i].coloana] = 1;
+		deseneazaPiesa(jucator1[i].linie, jucator1[i].coloana, culoare[1]);
+	}
 
-    for (const Pozitie& piesa : jucator2){
-        tabla[piesa.linie][piesa.coloana] = 2;
-        deseneazaPiesa(piesa.linie, piesa.coloana, culoare[2]);
-    }
+	for (size_t i = 0; i < jucator2.size(); i++) {
+		tabla[jucator2[i].linie][jucator2[i].coloana] = 2;
+		deseneazaPiesa(jucator2[i].linie, jucator2[i].coloana, culoare[2]);
+	}
 }
 
 
@@ -170,10 +178,10 @@ void afiseazaScor(){
 
     setcolor(FUNDAL);
 
-    snprintf(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
+    sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
     outtextxy(200, 50, sirScor1);
 
-    snprintf(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
+    sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
     outtextxy(515, 50, sirScor2);
 
     for (int i = 1; i <= DIMENSIUNE_TABLA; i++)
@@ -185,11 +193,11 @@ void afiseazaScor(){
             }
 
     setcolor(BLUE);
-    snprintf(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
+    sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
     outtextxy(200, 50, sirScor1);
 
     setcolor(RED);
-    snprintf(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
+    sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
     outtextxy(515, 50, sirScor2);
 }
 
