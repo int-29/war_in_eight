@@ -31,14 +31,18 @@ void afiseazaScor();
 void deseneazaPiesa(int linia, int coloana, int culoare);
 void updateTablaDeJoc(int tabla[MAX][MAX] = TablaDeJoc, const std::vector<Pozitie>& jucator1 = primulJucator, const std::vector<Pozitie>& jucator2 = alDoileaJucator);
 void mutarePiesa(int jucator);
+bool miscareValida(int linia1, int coloana1, int linia2, int coloana2);
+bool aceeasiPiesa(int linia1, int coloana1, int linia2, int coloana2);
+Pozitie alegePiesa(int jucator);
+void afiseazaCineUrmeaza(int jucator);
 
 int main(){
     char titlu[12] = "Razboi in 8";
     initwindow(800, 600, titlu);
 
 	drawBoard();
-	afiseazaScor();
 	updateTablaDeJoc();
+	afiseazaScor();
 	bool jocTerminat = false;
 	int jucatorCurent = 1;
 
@@ -49,8 +53,8 @@ int main(){
 				break; 
 			}
 		}
+		afiseazaCineUrmeaza(jucatorCurent);
 		mutarePiesa(jucatorCurent);
-		updateTablaDeJoc();
 		afiseazaScor();
 		delay(10);        
 		jucatorCurent = (jucatorCurent == 1) ? 2 : 1;
@@ -61,35 +65,60 @@ int main(){
     return 0;
 }
 
+bool aceeasiPiesa(int linia1, int coloana1, int linia2, int coloana2){
+    return linia1 == linia2 && coloana1 == coloana2;
+}
+
+Pozitie alegePiesa(int jucator){
+    int linia1, coloana1, x, y;
+    bool piesaValida = false;
+    Pozitie piesaAleasa;
+    do {
+    if (kbhit()) {
+        if (getch() == ESC) {
+            closegraph();
+            exit(0);
+        }
+    }
+    if(ismouseclick(CLICK_STANGA))
+    {
+        clearmouseclick(CLICK_STANGA);
+        x = mousex(); 
+        y = mousey();
+        linia1=(y-sus)/latura+1; 
+        coloana1=(x-stanga)/latura+1;
+
+        if (linia1 >= 1 && linia1 <= 8 && coloana1 >= 1 && coloana1 <= 8) {
+            if (TablaDeJoc[linia1][coloana1] == jucator) {
+                piesaValida = true;
+                int xmijloc = stanga + latura * (coloana1 - 1) + latura / 2;
+                int ymijloc = sus + latura * (linia1 - 1) + latura / 2;
+
+                setcolor(GREEN);
+                setfillstyle(SOLID_FILL, GREEN);
+                bar(xmijloc - 22, ymijloc - 22, xmijloc + 22, ymijloc + 22);
+
+                setcolor(culoare[jucator]);
+                setfillstyle(SOLID_FILL, culoare[jucator]);
+                fillellipse(xmijloc, ymijloc, 18, 18);
+            }
+        }
+    }
+    delay(10);
+    } while (!piesaValida);
+    piesaAleasa.coloana = coloana1;
+    piesaAleasa.linie = linia1;
+    return piesaAleasa;
+}
+
 void mutarePiesa(int jucator)
 {
     int linia1, coloana1, linia2, coloana2, x, y;
-    bool piesaValida = false;
     bool destinatieValida = false;
-    do {
-        if (kbhit()) {
-            if (getch() == ESC) {
-                closegraph();
-                exit(0);
-            }
-        }
-        if(ismouseclick(CLICK_STANGA))
-        {
-            clearmouseclick(CLICK_STANGA);
-            x = mousex(); 
-            y = mousey();
-            linia1=(y-sus)/latura+1; 
-            coloana1=(x-stanga)/latura+1;
+    Pozitie piesaAleasa = alegePiesa(jucator);
 
-            if (linia1 >= 1 && linia1 <= 8 && coloana1 >= 1 && coloana1 <= 8) {
-                if (TablaDeJoc[linia1][coloana1] == jucator) {
-                    piesaValida = true;
-                }
-            }
-        }
-        delay(10);
-    } while (!piesaValida);
-    
+    linia1 = piesaAleasa.linie;
+    coloana1 = piesaAleasa.coloana;
 
     while (ismouseclick(CLICK_STANGA)) {
         clearmouseclick(CLICK_STANGA);
@@ -102,20 +131,28 @@ void mutarePiesa(int jucator)
             }
         }
 
-        if(ismouseclick(CLICK_STANGA))
-        {
+        if(ismouseclick(CLICK_STANGA)) {
             clearmouseclick(CLICK_STANGA);
             x = mousex(); 
             y = mousey();
             linia2 = (y - sus) / latura + 1; 
             coloana2 = (x - stanga) / latura + 1;
-
-            if (linia2 >= 1 && linia2 <=8 && coloana2 >= 1 && coloana2 <=8){
-                destinatieValida = true;
+			
+            if (linia2 >= 1 && linia2 <= 8 && coloana2 >= 1 && coloana2 <=8){
+                if (aceeasiPiesa(linia1, coloana1, linia2, coloana2)) {
+                    deseneazaPiesa(linia1, coloana1, FUNDAL);
+                    deseneazaPiesa(linia1, coloana1, culoare[jucator]);
+					piesaAleasa = alegePiesa(jucator);
+				    linia1 = piesaAleasa.linie;
+                    coloana1 = piesaAleasa.coloana;
+                } else if (miscareValida(linia1, coloana1, linia2, coloana2)) {
+					destinatieValida = true;
+				}
             }
+
         }
         delay(10);
-    } while (!destinatieValida);
+	} while (!destinatieValida);
     
 
     std::vector<Pozitie>& jucatorCurent = (jucator == 1) ? primulJucator : alDoileaJucator;
@@ -128,20 +165,16 @@ void mutarePiesa(int jucator)
 
 	Pozitie nouaPozitie = {linia2, coloana2};
 	jucatorCurent.push_back(nouaPozitie);
+
     TablaDeJoc[linia1][coloana1] = 0;
     TablaDeJoc[linia2][coloana2] = jucator;
+
+	deseneazaPiesa(linia1,coloana1,FUNDAL);
+    deseneazaPiesa(linia2,coloana2,culoare[jucator]);
 }
 
 
 void updateTablaDeJoc(int tabla[MAX][MAX], const std::vector<Pozitie>& jucator1, const std::vector<Pozitie>& jucator2){
-    //resetam tabla
-    for (int i = 1; i <= 8; i++) {
-        for (int j = 1; j <= 8; j++) {
-            tabla[i][j] = 0;
-            deseneazaPiesa(i, j, FUNDAL);
-        }
-    }
-
 	for (size_t i = 0; i < jucator1.size(); i++) {
 		tabla[jucator1[i].linie][jucator1[i].coloana] = 1;
 		deseneazaPiesa(jucator1[i].linie, jucator1[i].coloana, culoare[1]);
@@ -173,16 +206,15 @@ void drawBoard(){
 void afiseazaScor(){
     char sirScor1[50];
     char sirScor2[50];
-
     int scorPlayer1 = 0, scorPlayer2 = 0;
 
-    setcolor(FUNDAL);
-
-    sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
+    setcolor(BLUE);
+	sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
     outtextxy(200, 50, sirScor1);
 
-    sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
-    outtextxy(515, 50, sirScor2);
+	setcolor(RED);
+	sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
+    outtextxy(600 - textwidth(sirScor2), 50, sirScor2);
 
     for (int i = 1; i <= DIMENSIUNE_TABLA; i++)
         for (int j = 1; j <= DIMENSIUNE_TABLA; j++)
@@ -193,12 +225,24 @@ void afiseazaScor(){
             }
 
     setcolor(BLUE);
-    sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
+	sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
     outtextxy(200, 50, sirScor1);
 
     setcolor(RED);
-    sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
-    outtextxy(515, 50, sirScor2);
+	sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
+    outtextxy(600-textwidth(sirScor2), 50, sirScor2);
+}
+
+void afiseazaCineUrmeaza(int jucator){
+	char sir[50];
+	if (jucator == 1) {
+		setcolor(culoare[1]);
+		sprintf_s(sir, 50, "Urmeaza sa mute jucatororul: %s", numePlayer1);
+	} else if (jucator == 2) {
+		setcolor(culoare[2]);
+		sprintf_s(sir, 50, "Urmeaza sa mute jucatororul: %s", numePlayer2);
+	}
+    outtextxy(400 - (textwidth(sir) / 2), 15, sir);
 }
 
 void deseneazaPiesa(int linia, int coloana, int culoare){
@@ -216,9 +260,21 @@ void deseneazaPiesa(int linia, int coloana, int culoare){
     setcolor(FUNDAL);
     setfillstyle(SOLID_FILL, FUNDAL);
     
-    bar(xmijloc - 20, ymijloc - 20, xmijloc + 20, ymijloc + 20);
+    bar(xmijloc - 24, ymijloc - 24, xmijloc + 24, ymijloc + 24);
 
     setcolor(culoare);
     setfillstyle(SOLID_FILL, culoare);
     fillellipse(xmijloc, ymijloc, 18, 18);
+}
+
+bool miscareValida(int linia1, int coloana1, int linia2, int coloana2){
+    if (TablaDeJoc[linia2][coloana2] != 0) {
+        return false; 
+    }
+
+    if ((linia2 == linia1 - 1 || linia2 == linia1 + 1) && (coloana2 == coloana1 - 1 || coloana2 == coloana1 + 1)) {
+        return true;
+    }
+
+    return false;
 }
