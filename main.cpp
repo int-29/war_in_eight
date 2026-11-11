@@ -6,7 +6,9 @@
 #define CLICK_STANGA WM_LBUTTONDOWN
 #define ESC 27
 #define MAX 20
-#define FUNDAL CYAN
+#define FUNDAL BLACK
+#define WIDTH 800
+#define HEIGHT 600
 
 struct Pozitie{
     int linie, coloana;
@@ -23,7 +25,7 @@ int stanga = 0, sus = 0, latura = 0;
 char numePlayer1[30] = "Player 1";
 char numePlayer2[30] = "Player 2";
 
-int culoare[3] = {FUNDAL, LIGHTRED, YELLOW};
+int culoare[3] = {FUNDAL, GREEN, RED};
 int TablaDeJoc[MAX][MAX] = {0};
 
 void drawBoard();
@@ -38,7 +40,7 @@ void afiseazaCineUrmeaza(int jucator);
 
 int main(){
     char titlu[12] = "Razboi in 8";
-    initwindow(800, 600, titlu);
+    initwindow(WIDTH, HEIGHT, titlu);
 
 	drawBoard();
 	updateTablaDeJoc();
@@ -94,9 +96,9 @@ Pozitie alegePiesa(int jucator){
                 int xmijloc = stanga + latura * (coloana1 - 1) + latura / 2;
                 int ymijloc = sus + latura * (linia1 - 1) + latura / 2;
 
-                setcolor(GREEN);
-                setfillstyle(SOLID_FILL, GREEN);
-                bar(xmijloc - 22, ymijloc - 22, xmijloc + 22, ymijloc + 22);
+                setcolor(WHITE);
+                setfillstyle(SOLID_FILL, WHITE);
+                bar(xmijloc - 25, ymijloc - 25, xmijloc + 25, ymijloc + 25);
 
                 setcolor(culoare[jucator]);
                 setfillstyle(SOLID_FILL, culoare[jucator]);
@@ -106,6 +108,7 @@ Pozitie alegePiesa(int jucator){
     }
     delay(10);
     } while (!piesaValida);
+
     piesaAleasa.coloana = coloana1;
     piesaAleasa.linie = linia1;
     return piesaAleasa;
@@ -194,9 +197,9 @@ void drawBoard(){
     sus = (getmaxy() - width) / 2; 
     stanga = (getmaxx() - height) / 2;
 
-    setbkcolor(CYAN);
+    setbkcolor(FUNDAL);
     clearviewport();
-    setcolor(BLUE);
+    setcolor(WHITE);
 
     for (i = 1; i <= number; i++)
         for (j = 1; j <= number; j++)
@@ -208,13 +211,17 @@ void afiseazaScor(){
     char sirScor2[50];
     int scorPlayer1 = 0, scorPlayer2 = 0;
 
-    setcolor(BLUE);
-	sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
-    outtextxy(200, 50, sirScor1);
+	int latimeTabla = latura * DIMENSIUNE_TABLA;
+	int stangaTabla = (getmaxx() / 2) - (latimeTabla / 2);
+	int dreaptaTabla = (getmaxx() / 2) + (latimeTabla / 2);
 
-	setcolor(RED);
+    setcolor(culoare[1]);
+	sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
+    outtextxy(stangaTabla, 50, sirScor1);
+
+	setcolor(culoare[2]);
 	sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
-    outtextxy(600 - textwidth(sirScor2), 50, sirScor2);
+    outtextxy(dreaptaTabla - textwidth(sirScor2), 50, sirScor2);
 
     for (int i = 1; i <= DIMENSIUNE_TABLA; i++)
         for (int j = 1; j <= DIMENSIUNE_TABLA; j++)
@@ -224,13 +231,13 @@ void afiseazaScor(){
                 scorPlayer2++;
             }
 
-    setcolor(BLUE);
+    setcolor(culoare[1]);
 	sprintf_s(sirScor1, 50, "%s: %d", numePlayer1, scorPlayer1);
-    outtextxy(200, 50, sirScor1);
+    outtextxy(stangaTabla, 50, sirScor1);
 
-    setcolor(RED);
+    setcolor(culoare[2]);
 	sprintf_s(sirScor2, 50, "%s: %d", numePlayer2, scorPlayer2);
-    outtextxy(600-textwidth(sirScor2), 50, sirScor2);
+    outtextxy(dreaptaTabla-textwidth(sirScor2), 50, sirScor2);
 }
 
 void afiseazaCineUrmeaza(int jucator){
@@ -242,7 +249,7 @@ void afiseazaCineUrmeaza(int jucator){
 		setcolor(culoare[2]);
 		sprintf_s(sir, 50, "Urmeaza sa mute jucatororul: %s", numePlayer2);
 	}
-    outtextxy(400 - (textwidth(sir) / 2), 15, sir);
+    outtextxy(WIDTH / 2 - (textwidth(sir) / 2), 15, sir);
 }
 
 void deseneazaPiesa(int linia, int coloana, int culoare){
