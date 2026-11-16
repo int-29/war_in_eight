@@ -37,6 +37,8 @@ bool miscareValida(int linia1, int coloana1, int linia2, int coloana2);
 bool aceeasiPiesa(int linia1, int coloana1, int linia2, int coloana2);
 Pozitie alegePiesa(int jucator);
 void afiseazaCineUrmeaza(int jucator);
+void modificaVectorulPlayer(int linia1, int coloana1, int linia2, int coloana2, int jucator);
+void deseneazaPiesaSelectata(int linia1, int coloana1, int jucator);
 
 int main(){
     char titlu[12] = "Razboi in 8";
@@ -71,6 +73,19 @@ bool aceeasiPiesa(int linia1, int coloana1, int linia2, int coloana2){
     return linia1 == linia2 && coloana1 == coloana2;
 }
 
+void deseneazaPiesaSelectata(int linia1, int coloana1, int jucator){
+	int xmijloc = stanga + latura * (coloana1 - 1) + latura / 2;
+    int ymijloc = sus + latura * (linia1 - 1) + latura / 2;
+
+    setcolor(WHITE);
+    setfillstyle(SOLID_FILL, WHITE);
+    bar(xmijloc - 25, ymijloc - 25, xmijloc + 25, ymijloc + 25);
+
+    setcolor(culoare[jucator]);
+    setfillstyle(SOLID_FILL, culoare[jucator]);
+    fillellipse(xmijloc, ymijloc, 18, 18);
+}
+
 Pozitie alegePiesa(int jucator){
     int linia1, coloana1, x, y;
     bool piesaValida = false;
@@ -93,16 +108,7 @@ Pozitie alegePiesa(int jucator){
         if (linia1 >= 1 && linia1 <= 8 && coloana1 >= 1 && coloana1 <= 8) {
             if (TablaDeJoc[linia1][coloana1] == jucator) {
                 piesaValida = true;
-                int xmijloc = stanga + latura * (coloana1 - 1) + latura / 2;
-                int ymijloc = sus + latura * (linia1 - 1) + latura / 2;
-
-                setcolor(WHITE);
-                setfillstyle(SOLID_FILL, WHITE);
-                bar(xmijloc - 25, ymijloc - 25, xmijloc + 25, ymijloc + 25);
-
-                setcolor(culoare[jucator]);
-                setfillstyle(SOLID_FILL, culoare[jucator]);
-                fillellipse(xmijloc, ymijloc, 18, 18);
+				deseneazaPiesaSelectata(linia1, coloana1, jucator);
             }
         }
     }
@@ -126,6 +132,7 @@ void mutarePiesa(int jucator)
     while (ismouseclick(CLICK_STANGA)) {
         clearmouseclick(CLICK_STANGA);
     }
+    
     do {
         if (kbhit()) {
             if (getch() == ESC) {
@@ -156,9 +163,11 @@ void mutarePiesa(int jucator)
         }
         delay(10);
 	} while (!destinatieValida);
-    
+	modificaVectorulPlayer(linia1, coloana1, linia2, coloana2, jucator);
+}
 
-    std::vector<Pozitie>& jucatorCurent = (jucator == 1) ? primulJucator : alDoileaJucator;
+void modificaVectorulPlayer(int linia1, int coloana1, int linia2, int coloana2, int jucator){
+	std::vector<Pozitie>& jucatorCurent = (jucator == 1) ? primulJucator : alDoileaJucator;
     for (auto it = jucatorCurent.begin(); it != jucatorCurent.end(); ++it) {
         if (it->linie == linia1 && it->coloana == coloana1) {
             jucatorCurent.erase(it);
@@ -173,9 +182,8 @@ void mutarePiesa(int jucator)
     TablaDeJoc[linia2][coloana2] = jucator;
 
 	deseneazaPiesa(linia1,coloana1,FUNDAL);
-    deseneazaPiesa(linia2,coloana2,culoare[jucator]);
+    deseneazaPiesa(linia2,coloana2,culoare[jucator]);								  
 }
-
 
 void updateTablaDeJoc(int tabla[MAX][MAX], const std::vector<Pozitie>& jucator1, const std::vector<Pozitie>& jucator2){
 	for (size_t i = 0; i < jucator1.size(); i++) {
