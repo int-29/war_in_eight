@@ -22,13 +22,15 @@ std::vector<Pozitie> primulJucator(arrayJucator1, arrayJucator1 + sizeof(arrayJu
 std::vector<Pozitie> alDoileaJucator(arrayJucator2, arrayJucator2 + sizeof(arrayJucator2) / sizeof(Pozitie));
 
 const int DIMENSIUNE_TABLA = 8;
-int stanga = 0, sus = 0, latura = 0, razaPiesa = 0, contorMiscariFacute = 0, scorPlayer1 = 0, scorPlayer2 = 0, mutariFaraCaptura = 0; 
+int stanga = 0, sus = 0, latura = 0, razaPiesa = 0, contorMiscariFacute = 0, scorPlayer1 = 0, scorPlayer2 = 0, mutariFaraCaptura = 0;
+int limbaCurenta = 1, centruX = 0, centruY = 0;
 char numePlayer1[30] = "Player 1";
 char numePlayer2[30] = "Player 2";
 
 int culoare[3] = {FUNDAL, GREEN, RED};
 int culoarePiesaJucator1 = culoare[1];
 int TablaDeJoc[MAX][MAX] = {0};
+
 enum StareJoc {
     MENIU_PRINCIPAL,
 	ALEGERE_MOD,
@@ -75,10 +77,14 @@ void afiseazaInfo();
 void afiseazaSetari();
 void afiseazaMeniuPrincipal();
 void afiseazaAlegereMod();
+void clearKeyBuffer();
 
 int main(){
     char titlu[12] = "Razboi in 8";
     initwindow(WIDTH, HEIGHT, titlu);
+
+	centruX = getmaxx() / 2;
+    centruY = getmaxy() / 2;
 
 	while (stareCurenta != IESIRE) {
         switch (stareCurenta) {
@@ -94,6 +100,8 @@ int main(){
                 switch (modCurent) {
                     case UNU_VERSUS_UNU: {
                         bool joacaDinNou = true;
+						clearKeyBuffer();
+
                         while (joacaDinNou) {
                             cleardevice();
                             resetareJoc();
@@ -102,12 +110,11 @@ int main(){
                             afiseazaScor();
                             int jucatorCurent = 1, castigator = 0;
                             bool gameOver = jocTerminat(jucatorCurent);
-
                             while (!gameOver) {
                                 if (kbhit()) {
                                     if (getch() == ESC) {
-                                        gameOver = true;
-                                        break;
+										gameOver = true;
+										break;
                                     }
                                 }
                                 afiseazaCineUrmeaza(jucatorCurent);
@@ -118,8 +125,9 @@ int main(){
                                 jucatorCurent = (jucatorCurent == 1) ? 2 : 1;
                                 gameOver = jocTerminat(jucatorCurent);
                             }
-                            castigator = determinaCastigatorul();
-                            joacaDinNou = afiseazaMeniuCastigator(castigator);
+							castigator = determinaCastigatorul();
+							joacaDinNou = afiseazaMeniuCastigator(castigator);
+
                         }
                         break;
                     }
@@ -173,11 +181,11 @@ Pozitie alegePiesa(int jucator){
 	int jucatorAdversar = jucator == 1 ? 2 : 1;
     bool piesaValida = false;
     Pozitie piesaAleasa;
+	clearKeyBuffer();
     do {
     if (kbhit()) {
         if (getch() == ESC) {
-            closegraph();
-            exit(0);
+			break;
         }
     }
     if(ismouseclick(CLICK_STANGA))
@@ -222,12 +230,11 @@ void mutarePiesa(int jucator)
     while (ismouseclick(CLICK_STANGA)) {
         clearmouseclick(CLICK_STANGA);
     }
-    
+    clearKeyBuffer();
     do {
         if (kbhit()) {
             if (getch() == ESC) {
-                closegraph();
-                exit(0);
+				break;
             }
         }
 
@@ -313,8 +320,8 @@ void afiseazaScor(){
     char sirScor2[50];
 
 	int latimeTabla = latura * DIMENSIUNE_TABLA;
-	int stangaTabla = (getmaxx() / 2) - (latimeTabla / 2);
-	int dreaptaTabla = (getmaxx() / 2) + (latimeTabla / 2);
+	int stangaTabla = (centruX) - (latimeTabla / 2);
+	int dreaptaTabla = (centruX) + (latimeTabla / 2);
 
 	scorPlayer1 = DIMENSIUNE_TABLA - alDoileaJucator.size();
 	scorPlayer2 = DIMENSIUNE_TABLA - primulJucator.size();
@@ -329,13 +336,13 @@ void afiseazaScor(){
 }
 
 void afiseazaCineUrmeaza(int jucator){
+	const char* jucatorCurent = (jucator == 1 ? numePlayer1 : numePlayer2);
 	char sir[50];
-	if (jucator == 1) {
-		setcolor(culoare[1]);
-		sprintf_s(sir, 50, "Urmeaza sa mute jucatororul: %s", numePlayer1);
-	} else if (jucator == 2) {
-		setcolor(culoare[2]);
-		sprintf_s(sir, 50, "Urmeaza sa mute jucatororul: %s", numePlayer2);
+	setcolor(culoare[jucator]);
+	if (limbaCurenta == 0){
+		sprintf_s(sir, 50, "Urmeaza sa mute jucatororul: %s", jucatorCurent);
+	} else {
+		sprintf_s(sir, 50, "It's %s's turn", jucatorCurent);
 	}
     outtextxy(WIDTH / 2 - (textwidth(sir) / 2), 15, sir);
 }
@@ -431,11 +438,6 @@ int determinaCastigatorul(){
 }
 
 bool afiseazaMeniuCastigator(int castigator) {
-    int maxX = getmaxx();
-    int maxY = getmaxy();
-    int centruX = maxX / 2;
-    int centruY = maxY / 2;
-
     int latimeBox = 440;
     int inaltimeBox = 240;
     int stanga = centruX - latimeBox / 2;
@@ -456,13 +458,13 @@ bool afiseazaMeniuCastigator(int castigator) {
     int culoareTitlu = WHITE;
 
 	if (castigator == 1) {
-        sprintf_s(mesaj, "%s A CASTIGAT!", numePlayer1);
+        limbaCurenta == 0 ? sprintf_s(mesaj, "%s A CASTIGAT!", numePlayer1) : sprintf_s(mesaj, "%s WON!", numePlayer1);
         culoareTitlu = culoare[1];
     } else if (castigator == 2) {
-        sprintf_s(mesaj, "%s A CASTIGAT!", numePlayer2);
+        limbaCurenta == 0 ? sprintf_s(mesaj, "%s A CASTIGAT!", numePlayer2) : sprintf_s(mesaj, "%s WON!", numePlayer2);
         culoareTitlu = culoare[2];
     } else {
-        strcpy_s(mesaj, "REMIZA! EGALITATE!");
+        limbaCurenta == 0 ? strcpy_s(mesaj, "REMIZA! EGALITATE!") : strcpy_s(mesaj, "IT'S A DRAW!");
         culoareTitlu = YELLOW;
     }
 
@@ -474,7 +476,7 @@ bool afiseazaMeniuCastigator(int castigator) {
 
     setcolor(LIGHTGRAY);
     settextstyle(SANS_SERIF_FONT, HORIZ_DIR, 1);
-    outtextxy(centruX, sus + 105, "Partida s-a incheiat.");
+    limbaCurenta == 0 ? outtextxy(centruX, sus + 105, "Partida s-a incheiat.") : outtextxy(centruX, sus + 105, "The match is over.");
 
     int btnLatime = 150;
     int btnInaltime = 45;
@@ -489,7 +491,11 @@ bool afiseazaMeniuCastigator(int castigator) {
     setcolor(WHITE);
     rectangle(btn1X1, btnY1, btn1X2, btnY2);
     setbkcolor(GREEN);
-    outtextxy((btn1X1 + btn1X2) / 2, (btnY1 + btnY2) / 2 + 5, "JOACA DIN NOU");
+	if (limbaCurenta == 0) {
+		outtextxy((btn1X1 + btn1X2) / 2, (btnY1 + btnY2) / 2 + 5, "JOACA DIN NOU");
+	} else {
+		outtextxy((btn1X1 + btn1X2) / 2, (btnY1 + btnY2) / 2 + 5, "PLAY AGAIN");
+	}
 
     // Buton dreapta: Iesire
     int btn2X1 = centruX + 20;
@@ -499,7 +505,11 @@ bool afiseazaMeniuCastigator(int castigator) {
     setcolor(WHITE);
     rectangle(btn2X1, btnY1, btn2X2, btnY2);
     setbkcolor(RED);
-    outtextxy((btn2X1 + btn2X2) / 2, (btnY1 + btnY2) / 2 + 5, "IESIRE");
+	if (limbaCurenta == 0){
+		outtextxy((btn2X1 + btn2X2) / 2, (btnY1 + btnY2) / 2 + 5, "IESIRE");
+	} else {
+		outtextxy((btn2X1 + btn2X2) / 2, (btnY1 + btnY2) / 2 + 5, "EXIT");
+	}
 
     settextjustify(LEFT_TEXT, TOP_TEXT);
 
@@ -572,27 +582,47 @@ void afiseazaInfo() {
     settextstyle(BOLD_FONT, HORIZ_DIR, 3);
 
     char titlu[50];
-    strcpy_s(titlu, sizeof(titlu), "REGULI - RAZBOI IN OPT");
-    outtextxy(getmaxx() / 2 - textwidth(titlu) / 2, 50, titlu);
+    limbaCurenta == 0 ? strcpy_s(titlu, sizeof(titlu), "REGULI - RAZBOI IN OPT") : strcpy_s(titlu, sizeof(titlu), "WAR IN EIGHT - RULES");
+    outtextxy(centruX - textwidth(titlu) / 2, 50, titlu);
 
     setcolor(WHITE);
     settextstyle(SANS_SERIF_FONT, HORIZ_DIR, 2);
-    char linia1[100], linia2[100], linia3[100], linia4[100], linia5[300], linia6[100], linia7[100], linia8[100], linia9[100], linia10[100], linia11[100], linia12[100], linia13[100], linia14[100], linia15[100];
-    strcpy_s(linia1, sizeof(linia1), "1. Mod de joc 1 VS 1:");
-    strcpy_s(linia2, sizeof(linia2), "* La joc iau parte doua persoane, care urmaresc, fiecare, a scoate din lupta armata adversa.");
-	strcpy_s(linia3, sizeof(linia3), "* Jocul se poate incheia cu victoria unuia dintre jucatori, sau amandoi - remiza.");
-	strcpy_s(linia4, sizeof(linia4), "* In cursul jocului, prin mutari alternative soldatii urmaresc sa incercuiasca soldatii adversi.");
-	strcpy_s(linia5, sizeof(linia5), "* Mutarea unei piese se face numai intr-un patratel vecin pe diagonala si liber.");
-	strcpy_s(linia6, sizeof(linia6), "Ea se poate efectua in orice directie si sens, dar numai pe diagonala.");
-	strcpy_s(linia7, sizeof(linia7), "* Oricare dintre jucatori are dreptul sa scoata de pe tabla piesa adversa blocata.");
-	strcpy_s(linia8, sizeof(linia8), "* In cazul in care nici unul dintre jucatori nu observa piesa blocata jocul continua.");
-	strcpy_s(linia9, sizeof(linia9), "* Castiga jocul cel care reuseste sa scoata din lupta mai multi soldati adversi.");
-	strcpy_s(linia10, sizeof(linia10), "2. Mod De Joc Vs Calculator");
-	strcpy_s(linia11, sizeof(linia11), "* Joci impotriva calculatorului.");
-	strcpy_s(linia12, sizeof(linia12), "* Acesta face o miscare random valida atunci cand ii este randul.");
-	strcpy_s(linia13, sizeof(linia13), "3. Mod De Joc Vs AI");
-	strcpy_s(linia14, sizeof(linia14), "* Joci impotriva unui AI.");
-	strcpy_s(linia15, sizeof(linia15), "* Acesta face o miscare avand o strategie.");
+    char linia1[100], linia2[100], linia3[100], linia4[150], linia5[150], linia6[100], linia7[100];
+	char linia8[100], linia9[100], linia10[100], linia11[100], linia12[100], linia13[100], linia14[100], linia15[100];
+	if (limbaCurenta == 0){
+		strcpy_s(linia1, sizeof(linia1), "1. Mod de joc 1 VS 1:");
+		strcpy_s(linia2, sizeof(linia2), "* La joc iau parte doua persoane, care urmaresc, fiecare, a scoate din lupta armata adversa.");
+		strcpy_s(linia3, sizeof(linia3), "* Jocul se poate incheia cu victoria unuia dintre jucatori, sau amandoi - remiza.");
+		strcpy_s(linia4, sizeof(linia4), "* In cursul jocului, prin mutari alternative soldatii urmaresc sa incercuiasca soldatii adversi.");
+		strcpy_s(linia5, sizeof(linia5), "* Mutarea unei piese se face numai intr-un patratel vecin pe diagonala si liber.");
+		strcpy_s(linia6, sizeof(linia6), "Ea se poate efectua in orice directie si sens, dar numai pe diagonala.");
+		strcpy_s(linia7, sizeof(linia7), "* Oricare dintre jucatori are dreptul sa scoata de pe tabla piesa adversa blocata.");
+		strcpy_s(linia8, sizeof(linia8), "* In cazul in care nici unul dintre jucatori nu observa piesa blocata jocul continua.");
+		strcpy_s(linia9, sizeof(linia9), "* Castiga jocul cel care reuseste sa scoata din lupta mai multi soldati adversi.");
+		strcpy_s(linia10, sizeof(linia10), "2. Mod De Joc Vs Calculator");
+		strcpy_s(linia11, sizeof(linia11), "* Joci impotriva calculatorului.");
+		strcpy_s(linia12, sizeof(linia12), "* Acesta face o miscare random valida atunci cand ii este randul.");
+		strcpy_s(linia13, sizeof(linia13), "3. Mod De Joc Vs AI");
+		strcpy_s(linia14, sizeof(linia14), "* Joci impotriva unui AI.");
+		strcpy_s(linia15, sizeof(linia15), "* Acesta face o miscare avand o strategie.");
+	} else {
+		strcpy_s(linia1, sizeof(linia1), "1. GAMEMODE: 1 VS 1:");
+		strcpy_s(linia2, sizeof(linia2), "* Two people take part in the game, each aiming to eliminate the opposing army from the battle.");
+		strcpy_s(linia3, sizeof(linia3), "* The game can end with one of the players winning, or with both players tying.");
+		strcpy_s(linia4, sizeof(linia4), "* During the game, the soldiers take turns making moves in an attempt to surround the opposing soldiers.");
+		strcpy_s(linia5, sizeof(linia5), "* A piece may only be moved to an adjacent square that is diagonally adjacent and unoccupied.");
+		strcpy_s(linia6, sizeof(linia6), "It can be performed in any direction and sense, but only diagonally.");
+		strcpy_s(linia7, sizeof(linia7), "* Any player has the right to remove an opponent's blocked piece from the board.");
+		strcpy_s(linia8, sizeof(linia8), "* If none of the players notice the blocked piece, the game continues.");
+		strcpy_s(linia9, sizeof(linia9), "* The player who manages to take out the most enemy soldiers wins the game.");
+		strcpy_s(linia10, sizeof(linia10), "2. GAMEMODE: Vs Computer");
+		strcpy_s(linia11, sizeof(linia11), "* You play against the computer.");
+		strcpy_s(linia12, sizeof(linia12), "* It makes a valid random move when it is its turn.");
+		strcpy_s(linia13, sizeof(linia13), "3. GAMEMODE Vs AI");
+		strcpy_s(linia14, sizeof(linia14), "* You play against an AI.");
+		strcpy_s(linia15, sizeof(linia15), "* It makes a move based on a strategy.");
+	}
+
 
     outtextxy(80, 100, linia1);
     outtextxy(80, 130, linia2);
@@ -611,12 +641,17 @@ void afiseazaInfo() {
 	outtextxy(80, 520, linia15);
 
 
-    Buton btnInapoi = { getmaxx() / 2 - 100, getmaxy() - 100, getmaxx() / 2 + 100, getmaxy() - 50, "" };
-    strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "INAPOI");
+    Buton btnInapoi = {centruX - 100, getmaxy() - 100, centruX + 100, getmaxy() - 50, ""};
+    limbaCurenta == 0 ? strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "INAPOI") : strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "BACK");
     deseneazaButon(btnInapoi, DARKGRAY, WHITE);
-
+	clearKeyBuffer();
     int mx, my;
     while (stareCurenta == INFO) {
+		if (kbhit()){
+			if (getch() == ESC){
+				stareCurenta = MENIU_PRINCIPAL;
+			}
+		}
         if (ismouseclick(CLICK_STANGA)) {
             getmouseclick(CLICK_STANGA, mx, my);
             if (esteApasat(btnInapoi, mx, my)) {
@@ -631,27 +666,42 @@ void afiseazaSetari() {
     bool redeseneaza = true;
     int mx, my;
 
-    Buton btnCuloare = { getmaxx() / 2 - 150, 200, getmaxx() / 2 + 150, 250, "" };
-    Buton btnInapoi  = { getmaxx() / 2 - 100, getmaxy() - 100, getmaxx() / 2 + 100, getmaxy() - 50, "" };
-    strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "INAPOI");
-
+    Buton btnCuloare = {centruX - 150, 200, centruX + 150, 250, ""};
+	Buton btnLimba = {centruX - 160, 260, centruX + 160, 315, ""}; 
+    Buton btnInapoi = {centruX - 100, getmaxy() - 100, centruX + 100, getmaxy() - 50, ""};
+	clearKeyBuffer();
     while (stareCurenta == SETARI) {
         if (redeseneaza) {
 	        setbkcolor(BLACK);
             cleardevice();
+
             setcolor(WHITE);
             settextstyle(BOLD_FONT, HORIZ_DIR, 3);
 
             char titlu[50];
-            strcpy_s(titlu, sizeof(titlu), "SETARI JOC");
-            outtextxy(getmaxx() / 2 - textwidth(titlu) / 2, 60, titlu);
+
+			limbaCurenta == 0 ? strcpy_s(titlu, sizeof(titlu), "SETARI JOC") : strcpy_s(titlu, sizeof(titlu), "GAME SETTINGS");
+            
+            outtextxy(centruX - textwidth(titlu) / 2, 60, titlu);
+			sprintf_s(btnLimba.text, sizeof(btnLimba.text), "%s", (limbaCurenta == 0) ? "Limba: ROMANA" : "Language: ENGLISH");
+			limbaCurenta == 0 ? strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "INAPOI") : strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "BACK");
+			deseneazaButon(btnLimba, WHITE, BLACK);
             deseneazaButon(btnInapoi, DARKGRAY, WHITE);
             redeseneaza = false;
         }
 
+		if (kbhit()){
+			if (getch() == ESC) {
+				stareCurenta = MENIU_PRINCIPAL;
+			}
+		}
         if (ismouseclick(CLICK_STANGA)) {
             getmouseclick(CLICK_STANGA, mx, my);
-            if (esteApasat(btnInapoi, mx, my)) {
+			if (esteApasat(btnLimba, mx, my)) {
+				limbaCurenta = limbaCurenta == 0 ? 1 : 0;
+				redeseneaza = true;
+			}
+            else if (esteApasat(btnInapoi, mx, my)) {
                 stareCurenta = MENIU_PRINCIPAL;
             }
         }
@@ -663,14 +713,11 @@ void afiseazaMeniuPrincipal() {
 	setbkcolor(BLACK);
     cleardevice();
 
-    int latimeEcran = getmaxx();
-    int centruX = latimeEcran / 2;
-
     // Titlul jocului
     setcolor(WHITE);
     settextstyle(BOLD_FONT, HORIZ_DIR, 4);
     char titlu[50];
-    strcpy_s(titlu, sizeof(titlu), "RAZBOI IN OPT");
+    limbaCurenta == 0 ? strcpy_s(titlu, sizeof(titlu), "RAZBOI IN OPT") : strcpy_s(titlu, sizeof(titlu), "WAR IN EIGHT");
     outtextxy(centruX - textwidth(titlu) / 2, 80, titlu);
 
     int latimeBtn = 240;
@@ -678,19 +725,19 @@ void afiseazaMeniuPrincipal() {
     int startY = 200;
     int spatiu = 25;
 
-    Buton btnStart  = { centruX - latimeBtn / 2, startY, centruX + latimeBtn / 2, startY + inaltimeBtn, "" };
-    Buton btnSetari = { centruX - latimeBtn / 2, startY + (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 2 * inaltimeBtn + spatiu, "" };
-    Buton btnInfo   = { centruX - latimeBtn / 2, startY + 2 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 3 * inaltimeBtn + 2 * spatiu, "" };
-    Buton btnIesire = { centruX - latimeBtn / 2, startY + 3 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 4 * inaltimeBtn + 3 * spatiu, "" };
+    Buton btnStart = {centruX - latimeBtn / 2, startY, centruX + latimeBtn / 2, startY + inaltimeBtn, ""};
+    Buton btnSetari = {centruX - latimeBtn / 2, startY + (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 2 * inaltimeBtn + spatiu, ""};
+    Buton btnInfo = {centruX - latimeBtn / 2, startY + 2 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 3 * inaltimeBtn + 2 * spatiu, ""};
+    Buton btnIesire = {centruX - latimeBtn / 2, startY + 3 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 4 * inaltimeBtn + 3 * spatiu, ""};
 
-    strcpy_s(btnStart.text,  sizeof(btnStart.text),  "START JOC");
-    strcpy_s(btnSetari.text, sizeof(btnSetari.text), "SETARI");
-    strcpy_s(btnInfo.text,   sizeof(btnInfo.text),   "INFO");
-    strcpy_s(btnIesire.text, sizeof(btnIesire.text), "IESIRE");
+    limbaCurenta == 0 ? strcpy_s(btnStart.text, sizeof(btnStart.text), "START JOC") : strcpy_s(btnStart.text,  sizeof(btnStart.text), "PLAY GAME");
+    limbaCurenta == 0 ? strcpy_s(btnSetari.text, sizeof(btnSetari.text), "SETARI") : strcpy_s(btnSetari.text, sizeof(btnSetari.text), "SETTINGS");
+    limbaCurenta == 0 ? strcpy_s(btnInfo.text, sizeof(btnInfo.text), "AJUTOR") : strcpy_s(btnInfo.text, sizeof(btnInfo.text), "HELP");
+    limbaCurenta == 0 ? strcpy_s(btnIesire.text, sizeof(btnIesire.text), "IESIRE"): strcpy_s(btnIesire.text, sizeof(btnIesire.text), "EXIT");
 
-    deseneazaButon(btnStart,  GREEN, WHITE);
+    deseneazaButon(btnStart, GREEN, WHITE);
     deseneazaButon(btnSetari, BLUE, WHITE);
-    deseneazaButon(btnInfo,   BROWN, WHITE);
+    deseneazaButon(btnInfo, BROWN, WHITE);
     deseneazaButon(btnIesire, RED, WHITE);
 
     clearmouseclick(CLICK_STANGA);
@@ -721,12 +768,10 @@ void afiseazaAlegereMod() {
 	setbkcolor(BLACK);
 	cleardevice();
 
-    int centruX = getmaxx() / 2;
-
     setcolor(WHITE);
     settextstyle(BOLD_FONT, HORIZ_DIR, 3);
     char titlu[50];
-    strcpy_s(titlu, sizeof(titlu), "ALEGE MODUL DE JOC");
+    limbaCurenta == 0 ? strcpy_s(titlu, sizeof(titlu), "ALEGE MODUL DE JOC") : strcpy_s(titlu, sizeof(titlu), "CHOOSE GAME MODE");
     outtextxy(centruX - textwidth(titlu) / 2, 80, titlu);
 
     int latimeBtn = 280;
@@ -734,27 +779,32 @@ void afiseazaAlegereMod() {
     int startY = 190;
     int spatiu = 25;
 
-    Buton btn1v1    = { centruX - latimeBtn / 2, startY, centruX + latimeBtn / 2, startY + inaltimeBtn, "" };
-    Buton btnCalc   = { centruX - latimeBtn / 2, startY + (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 2 * inaltimeBtn + spatiu, "" };
-    Buton btnAI     = { centruX - latimeBtn / 2, startY + 2 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 3 * inaltimeBtn + 2 * spatiu, "" };
-    Buton btnInapoi = { centruX - 100, getmaxy() - 90, centruX + 100, getmaxy() - 40, "" };
+    Buton btn1v1 = {centruX - latimeBtn / 2, startY, centruX + latimeBtn / 2, startY + inaltimeBtn, ""};
+    Buton btnCalc = {centruX - latimeBtn / 2, startY + (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 2 * inaltimeBtn + spatiu, ""};
+    Buton btnAI = {centruX - latimeBtn / 2, startY + 2 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 3 * inaltimeBtn + 2 * spatiu, ""};
+    Buton btnInapoi = {centruX - 100, getmaxy() - 90, centruX + 100, getmaxy() - 40, ""};
 
-    strcpy_s(btn1v1.text,    sizeof(btn1v1.text), "1 VS 1");
-    strcpy_s(btnCalc.text,   sizeof(btnCalc.text), "VS CALCULATOR");
-    strcpy_s(btnAI.text,     sizeof(btnAI.text), "VS AI");
-    strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "INAPOI");
+    strcpy_s(btn1v1.text, sizeof(btn1v1.text), "1 VS 1");
+    limbaCurenta == 0 ? strcpy_s(btnCalc.text, sizeof(btnCalc.text), "VS CALCULATOR") : strcpy_s(btnCalc.text, sizeof(btnCalc.text), "VS COMPUTER");
+    strcpy_s(btnAI.text, sizeof(btnAI.text), "VS AI");
+    limbaCurenta == 0 ? strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "INAPOI") : strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "BACK");
 
-    deseneazaButon(btn1v1,    GREEN, WHITE);
-    deseneazaButon(btnCalc,   BLUE, WHITE);
-    deseneazaButon(btnAI,     MAGENTA, WHITE);
+    deseneazaButon(btn1v1, GREEN, WHITE);
+    deseneazaButon(btnCalc, BLUE, WHITE);
+    deseneazaButon(btnAI, MAGENTA, WHITE);
     deseneazaButon(btnInapoi, DARKGRAY, WHITE);
 
-    clearmouseclick(WM_LBUTTONDOWN);
-
+    clearmouseclick(CLICK_STANGA);
+	clearKeyBuffer();
     int mx, my;
     while (stareCurenta == ALEGERE_MOD) {
-        if (ismouseclick(WM_LBUTTONDOWN)) {
-            getmouseclick(WM_LBUTTONDOWN, mx, my);
+		if (kbhit()){
+			if (getch() == ESC) {
+				stareCurenta = MENIU_PRINCIPAL;
+			}
+		}
+        if (ismouseclick(CLICK_STANGA)) {
+            getmouseclick(CLICK_STANGA, mx, my);
 
             if (esteApasat(btn1v1, mx, my)) {
                 modCurent = UNU_VERSUS_UNU;
@@ -775,3 +825,5 @@ void afiseazaAlegereMod() {
         delay(20);
     }
 }
+
+void clearKeyBuffer() { while (kbhit()) getch(); }
