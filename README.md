@@ -1,5 +1,7 @@
 # War In Eight
 
+A C++ game developed using the WinBGIm graphics library as part of the Introduction To Programming Course.
+
 ## Game Presentation
 The game “War in 8” is a strategic game suitable for all ages. It requires attention and a keen eye for detail,
 encourages the combinatorial analysis of possible moves, and fosters the habit
@@ -50,3 +52,46 @@ from the board.
 
 The winner is the player who manages to take out more opposing soldiers,
 that is, the one who has more pieces left on the board.
+
+# How to run
+1. Navigate to the ***Release*** folder of this repository.
+2. Download ***war_in_eight.exe***.
+3. Run ***war_in_eight.exe*** to start the game.
+
+# How to build
+
+### Prerequisites
+Before building the project, make sure you have installed:
+
+* ***Microsoft Visual Studio 2010***.
+* [***WinBGIm Graphics Library***](https://home.cs.colorado.edu/~main/bgi/visual/).
+
+### Build Instructions
+
+1. Open **Microsoft Visual Studio 2010**.
+2. Select **File** → **Open** → **Project/Solution**.
+3. Navigate to the directory where you installed the **WinBGIm Graphics Library**.
+4. Select and open **bgi.sln**.
+5. In **Solution Explorer**, locate **Source Files** and open **main.cxx**.
+6. Replace its contents with the contents of **main.cpp** from this repository.
+7. Press **F5** to build and run the project.
+
+### Game Screenshots
+
+* Main Menu
+<img src="images/MainMenu.png" alt="Main Menu"/>
+
+* Game Modes
+<img src="images/GameModes.png" alt="Game Modes"/>
+
+* Choose Names
+<img src="images/ChooseNames.png" alt="Choose Names"/>
+
+* Game Play
+<img src="images/GamePlay.png" alt="Game Play"/>
+
+* Game Settings
+<img src="images/GameSettings.png" alt="Game Settings"/>
+
+* Help
+<img src="images/Help.png" alt="Help"/>
