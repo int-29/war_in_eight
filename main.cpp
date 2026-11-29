@@ -15,7 +15,7 @@ int HEIGHT = 720;
 
 const int DIMENSIUNE_TABLA = 8;
 int stanga = 0, sus = 0, latura = 0, razaPiesa = 0, contorMiscariFacute = 0, scorPlayer1 = 0, scorPlayer2 = 0, mutariFaraCaptura = 0;
-int limbaCurenta = 1, centruX = 0, centruY = 0;
+int limbaCurenta = 1, centruX = 0, centruY = 0, maxX, maxY;
 char numePlayer1[30];
 char numePlayer2[30];
 int culoare[3] = {FUNDAL, GREEN, RED};
@@ -34,7 +34,8 @@ enum StareJoc {
 enum ModJoc {
 	UNU_VERSUS_UNU,
 	VERSUS_CALCULATOR,
-	VERSUS_AI
+	VERSUS_AI,
+	LOAD_GAME
 };
 
 struct Buton {
@@ -59,10 +60,10 @@ void drawBoard();
 void afiseazaScor();
 void deseneazaPiesa(int linia, int coloana, int culoare);
 void updateTablaDeJoc(int tabla[MAX][MAX] = TablaDeJoc, const std::vector<Pozitie>& jucator1 = primulJucator, const std::vector<Pozitie>& jucator2 = alDoileaJucator);
-bool mutarePiesa(int jucator);
+int mutarePiesa(int jucator, Buton btnSave);
 bool miscareValida(int linia1, int coloana1, int linia2, int coloana2);
 bool aceeasiPiesa(int linia1, int coloana1, int linia2, int coloana2);
-Pozitie alegePiesa(int jucator);
+Pozitie alegePiesa(int jucator, Buton btnSave);
 void afiseazaCineUrmeaza(int jucator);
 void modificaVectorulPlayer(int linia1, int coloana1, int linia2, int coloana2, int jucator);
 void deseneazaPiesaSelectata(int linia1, int coloana1, int jucator);
@@ -81,6 +82,7 @@ void afiseazaAlegereMod();
 void clearKeyBuffer();
 void deseneazaInputBox(Buton box, bool esteActiv);
 bool ecranJocNou(char numeJucator1[], char numeJucator2[]);
+void afiseazaLoadGame();
 
 int main(){
     const char* titlu = limbaCurenta == 0 ? "Razboi in 8" : "War In Eight";
@@ -88,6 +90,8 @@ int main(){
 
 	centruX = getmaxx() / 2;
     centruY = getmaxy() / 2;
+	maxX = getmaxx();
+	maxY = getmaxy();
 
 	while (stareCurenta != IESIRE) {
         switch (stareCurenta) {
@@ -102,24 +106,38 @@ int main(){
             case JOC_ACTIV: {
                 switch (modCurent) {
                     case UNU_VERSUS_UNU: {
+						int latimeBtn = 240;
+						Buton btnSave = {centruX - latimeBtn / 2, maxY - 100, centruX + latimeBtn / 2, maxY - 50, ""};
+						limbaCurenta == 0 ? strcpy_s(btnSave.text, sizeof(btnSave.text), "Salveaza Joc") : strcpy_s(btnSave.text,  sizeof(btnSave.text), "Save Game");
+
                         bool joacaDinNou;
 						clearKeyBuffer();
 						ecranJocNou(numePlayer1, numePlayer2) ? joacaDinNou = true : joacaDinNou = false;
                         while (joacaDinNou) {
 							bool iesireFortata = false;
+							bool apasatSave = false;
+							int rezultatMutare;
                             cleardevice();
                             resetareJoc();
                             drawBoard();
+							deseneazaButon(btnSave, GREEN, WHITE);
                             updateTablaDeJoc();
                             afiseazaScor();
                             int jucatorCurent = 1, castigator = 0;
                             bool gameOver = jocTerminat(jucatorCurent);
                             while (!gameOver) {
                                 afiseazaCineUrmeaza(jucatorCurent);
-								if (!mutarePiesa(jucatorCurent)){
+
+								rezultatMutare = mutarePiesa(jucatorCurent, btnSave);
+								if (rezultatMutare == 0) {
 									iesireFortata = true;
 									break;
 								}
+								else if (rezultatMutare == 2) {
+									apasatSave = true;
+									break;
+								}
+
                                 contorMiscariFacute++;
                                 afiseazaScor();
                                 delay(10);
@@ -128,6 +146,11 @@ int main(){
                             }
 							if (iesireFortata) {
 								//afiseaza caseta in care intrebi daca salvezi jocul sau dai quit
+								// daca da quit intorci in ecran principal
+								// daca da save il duci la locul unde salvezi jocul
+								break;
+							} else if (apasatSave) {
+								//salveaza jocul si intoarcete in meniu unde alegi game modul
 								break;
 							} else {
 								castigator = determinaCastigatorul();
@@ -144,6 +167,10 @@ int main(){
                     case VERSUS_AI:
                         // Codul pentru modul vs AI
                         break;
+
+					case LOAD_GAME:
+						afiseazaLoadGame();
+						break;
                 }
 
                 stareCurenta = ALEGERE_MOD;
@@ -181,7 +208,7 @@ void deseneazaPiesaSelectata(int linia1, int coloana1, int jucator){
     fillellipse(xmijloc, ymijloc, razaPiesa, razaPiesa);
 }
 
-Pozitie alegePiesa(int jucator){
+Pozitie alegePiesa(int jucator, Buton btnSave){
     int linia1, coloana1, x, y;
 	int jucatorAdversar = jucator == 1 ? 2 : 1;
     bool piesaValida = false;
@@ -200,6 +227,13 @@ Pozitie alegePiesa(int jucator){
         clearmouseclick(CLICK_STANGA);
         x = mousex(); 
         y = mousey();
+
+		if (esteApasat(btnSave, x, y)){
+			piesaAleasa.coloana = -2;
+			piesaAleasa.linie = -2;
+			return piesaAleasa;
+		}
+
         linia1 = ((y - sus) / latura) + 1; 
         coloana1 = ((x - stanga) / latura) + 1;
 
@@ -223,18 +257,21 @@ Pozitie alegePiesa(int jucator){
 	piesaAleasa.linie = linia1;
 	return piesaAleasa;
 }
-bool mutarePiesa(int jucator)
+
+int mutarePiesa(int jucator, Buton btnSave)
 {
     int linia1, coloana1, linia2, coloana2, x, y;
     bool destinatieValida = false;
 
-    Pozitie piesaAleasa = alegePiesa(jucator);
+    Pozitie piesaAleasa = alegePiesa(jucator, btnSave);
 
     linia1 = piesaAleasa.linie;
     coloana1 = piesaAleasa.coloana;
 
 	if (linia1 == -1 && coloana1 == -1){
-		return false;
+		return 0;
+	} else if (linia1 == -2 && coloana1 == -2){
+		return 2;
 	}
 
     while (ismouseclick(CLICK_STANGA)) {
@@ -252,13 +289,16 @@ bool mutarePiesa(int jucator)
             clearmouseclick(CLICK_STANGA);
             x = mousex(); 
             y = mousey();
+			if (esteApasat(btnSave, x, y)){
+				return 2;
+			}
             linia2 = ((y - sus) / latura) + 1; 
             coloana2 = ((x - stanga) / latura) + 1;
 			
             if (linia2 >= 1 && linia2 <= DIMENSIUNE_TABLA && coloana2 >= 1 && coloana2 <= DIMENSIUNE_TABLA){
                 if (aceeasiPiesa(linia1, coloana1, linia2, coloana2)) {
                     deseneazaPiesa(linia1, coloana1, culoare[jucator]);
-					piesaAleasa = alegePiesa(jucator);
+					piesaAleasa = alegePiesa(jucator, btnSave);
 				    linia1 = piesaAleasa.linie;
                     coloana1 = piesaAleasa.coloana;
                 } else if (miscareValida(linia1, coloana1, linia2, coloana2)) {
@@ -272,9 +312,9 @@ bool mutarePiesa(int jucator)
 	mutariFaraCaptura++;
 	if (destinatieValida){
 		modificaVectorulPlayer(linia1, coloana1, linia2, coloana2, jucator);
-		return true;
+		return 1;
 	}
-	return false;
+	return 0;
 }
 
 void modificaVectorulPlayer(int linia1, int coloana1, int linia2, int coloana2, int jucator){
@@ -314,7 +354,7 @@ void drawBoard() {
 
     latura = marimeTabla / DIMENSIUNE_TABLA;
     stanga = (WIDTH - marimeTabla) / 2;
-    sus = (HEIGHT - marimeTabla) / 2;   
+    sus = (HEIGHT - marimeTabla) / 2;
 	razaPiesa = latura / 2.5;
 
     setbkcolor(FUNDAL);
@@ -441,7 +481,7 @@ bool jocTerminat(int jucator){
 			return false;
 		}
     }
-	return false;
+	return true;
 }
 
 int determinaCastigatorul(){
@@ -546,6 +586,7 @@ void resetareJoc(){
 
 	contorMiscariFacute = 0, scorPlayer1 = 0, scorPlayer2 = 0, mutariFaraCaptura = 0;
 }
+
 void deseneazaButon(Buton b, int culoareFundal, int culoareText) {
     setfillstyle(SOLID_FILL, culoareFundal);
     bar(b.x1, b.y1, b.x2, b.y2);
@@ -749,6 +790,8 @@ void afiseazaSetari() {
 				initwindow(WIDTH, HEIGHT);
 				centruX = getmaxx() / 2;
 				centruY = getmaxy() / 2;
+				maxX = getmaxx();
+				maxY = getmaxy();
 				redeseneaza = true;
 			}
             else if (esteApasat(btnInapoi, mx, my)) {
@@ -763,7 +806,6 @@ void afiseazaMeniuPrincipal() {
 	setbkcolor(BLACK);
     cleardevice();
 
-    // Titlul jocului
     setcolor(WHITE);
     settextstyle(BOLD_FONT, HORIZ_DIR, 4);
     char titlu[50];
@@ -838,16 +880,19 @@ void afiseazaAlegereMod() {
     Buton btn1v1 = {centruX - latimeBtn / 2, startY, centruX + latimeBtn / 2, startY + inaltimeBtn, ""};
     Buton btnCalc = {centruX - latimeBtn / 2, startY + (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 2 * inaltimeBtn + spatiu, ""};
     Buton btnAI = {centruX - latimeBtn / 2, startY + 2 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 3 * inaltimeBtn + 2 * spatiu, ""};
+	Buton btnLoad = {centruX - latimeBtn / 2, startY + 3 * (inaltimeBtn + spatiu), centruX + latimeBtn / 2, startY + 4 * inaltimeBtn + 3 * spatiu, ""};
     Buton btnInapoi = {centruX - 100, getmaxy() - 90, centruX + 100, getmaxy() - 40, ""};
 
     strcpy_s(btn1v1.text, sizeof(btn1v1.text), "1 VS 1");
     limbaCurenta == 0 ? strcpy_s(btnCalc.text, sizeof(btnCalc.text), "VS CALCULATOR") : strcpy_s(btnCalc.text, sizeof(btnCalc.text), "VS COMPUTER");
     strcpy_s(btnAI.text, sizeof(btnAI.text), "VS AI");
+	limbaCurenta == 0 ? strcpy_s(btnLoad.text, sizeof(btnLoad.text), "RELUARE JOC") : strcpy_s(btnLoad.text, sizeof(btnLoad.text), "LOAD GAME");
     limbaCurenta == 0 ? strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "INAPOI") : strcpy_s(btnInapoi.text, sizeof(btnInapoi.text), "BACK");
 
     deseneazaButon(btn1v1, GREEN, WHITE);
     deseneazaButon(btnCalc, BLUE, WHITE);
     deseneazaButon(btnAI, MAGENTA, WHITE);
+	deseneazaButon(btnLoad, RED, WHITE);
     deseneazaButon(btnInapoi, DARKGRAY, WHITE);
 
     clearmouseclick(CLICK_STANGA);
@@ -873,7 +918,10 @@ void afiseazaAlegereMod() {
             else if (esteApasat(btnAI, mx, my)) {
                 modCurent = VERSUS_AI;
                 stareCurenta = JOC_ACTIV;
-            }
+			} else if (esteApasat(btnLoad, mx, my)) {
+				modCurent = LOAD_GAME;
+				stareCurenta = JOC_ACTIV;
+			}
             else if (esteApasat(btnInapoi, mx, my)) {
                 stareCurenta = MENIU_PRINCIPAL;
             }
@@ -897,6 +945,7 @@ void deseneazaInputBox(Buton box, bool esteActiv) {
     settextstyle(SANS_SERIF_FONT, HORIZ_DIR, 2);
     
     char textAfisat[30];
+
     if (esteActiv) {
         sprintf_s(textAfisat, sizeof(textAfisat), "%s|", box.text);
     } else {
@@ -957,17 +1006,15 @@ bool ecranJocNou(char numeJucator1[], char numeJucator2[]) {
         }
 
         if (kbhit()) {
-            char tasta = getch();
+            int tasta = getch();
 
             if (tasta == ESC) { 
 				return false;
-            }
-            if (tasta == ENTER) {
+            }else if (tasta == ENTER) {
                 if (casetaActiva == 1) {
                     casetaActiva = 2;
                     redeseneazaCasete = true;
                 } else {
-
 					const char* def1 = limbaCurenta == 0 ? "Jucator 1" : "Player 1";
 					const char* def2 = limbaCurenta == 0 ? "Jucator 2" : "Player 2";
 
@@ -985,21 +1032,47 @@ bool ecranJocNou(char numeJucator1[], char numeJucator2[]) {
 						return true;
 					}
                 }
-            }
+			} else if (tasta == 0 || tasta == 224){ // sagetile de pe tastatura
+				tasta = getch();
+				switch (tasta) {
+				case 72: {
+						casetaActiva = 1;
+						redeseneazaCasete = true;
+						break;
+					}
+				case 80: {
+						casetaActiva = 2;
+						redeseneazaCasete = true;
+						break;
+					}
+				case 75: break;
+				case 77: break;
+				}
+			} else {
+				char* textCurent = (casetaActiva == 1) ? box1.text : (casetaActiva == 2 ? box2.text : nullptr);
 
-            char* textCurent = (casetaActiva == 1) ? box1.text : (casetaActiva == 2 ? box2.text : nullptr);
+				if (textCurent != nullptr) {
+					int len = strlen(textCurent);
 
-            if (textCurent != nullptr) {
-                int len = strlen(textCurent);
-                if (tasta == BACKSPACE && len > 0) {
-                    textCurent[len - 1] = '\0';
-                    redeseneazaCasete = true;
-                } else if ((tasta >= 48 && tasta <= 57) || (tasta >= 65 && tasta <= 90) || (tasta >= 97 && tasta <= 122) && len < 15) {
-                    textCurent[len] = tasta;
-                    textCurent[len + 1] = '\0';
-                    redeseneazaCasete = true;
-                }
-            }
+					if (tasta == BACKSPACE) {
+						if (len > 0) {
+							textCurent[len - 1] = '\0';
+							redeseneazaCasete = true;
+						} else if (casetaActiva == 2) {
+							casetaActiva = 1;
+							redeseneazaCasete = true;
+						}
+					} else if (((tasta >= 48 && tasta <= 57) || (tasta >= 65 && tasta <= 90) || (tasta >= 97 && tasta <= 122)) && len < 15) {
+						textCurent[len] = (char)tasta;
+						textCurent[len + 1] = '\0';
+						redeseneazaCasete = true;
+					}
+				}
+			}
         }
     }
+}
+
+void afiseazaLoadGame(){
+	// codul in care afisezi inerfata de load game si cand selectezi o salvare apesi enter sau click si transforma stareCurenta = JOC_ACTIV si modCurent = modul in care se juca in jocul respectiv
 }
