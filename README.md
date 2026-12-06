@@ -3,6 +3,7 @@
 A C++ game developed using the WinBGIm graphics library as part of the Introduction To Programming Course.
 
 ## Game Presentation
+
 The game “War in 8” is a strategic game suitable for all ages. It requires attention and a keen eye for detail,
 encourages the combinatorial analysis of possible moves, and fosters the habit
 of seeing things through to the end. The game offers enthusiasts a wide scope for
@@ -11,6 +12,7 @@ study and analysis—not exactly simple—as it is perfectly suited for composin
 ## Gameplay
 
 ### Starting The Game
+
 Two people play the game, each aiming to take the opposing
 “army” out of the game. The game can end with the victory of one of the
 players or in a draw. Playing the game requires an
@@ -24,6 +26,7 @@ squares—black or white.
 <img src="images/Figure1.png" alt="Figure1.0" style="width:200px;"/>
 
 ### During The Game
+
 During the game, through alternating moves, the white and black “soldiers”
 attempt to encircle the opposing soldiers. A piece may only be moved to an adjacent, unoccupied square on the diagonal. It may be moved in any direction and orientation, but only diagonally.
 For example, in the position shown in Figure 1.2, the white piece on a5 can
@@ -54,17 +57,19 @@ The winner is the player who manages to take out more opposing soldiers,
 that is, the one who has more pieces left on the board.
 
 # How to run
-1. Navigate to the ***Release*** folder of this repository.
-2. Download ***war_in_eight.exe***.
-3. Run ***war_in_eight.exe*** to start the game.
+
+1. Navigate to the **_Release_** folder of this repository.
+2. Download the whole **_Release_** folder.
+3. Run **_war_in_eight.exe_** to start the game.
 
 # How to build
 
 ### Prerequisites
+
 Before building the project, make sure you have installed:
 
-* ***Microsoft Visual Studio 2010***.
-* [***WinBGIm Graphics Library***](https://home.cs.colorado.edu/~main/bgi/visual/).
+- **_Microsoft Visual Studio 2010_**.
+- [**_WinBGIm Graphics Library_**](https://home.cs.colorado.edu/~main/bgi/visual/).
 
 ### Build Instructions
 
@@ -78,20 +83,20 @@ Before building the project, make sure you have installed:
 
 ### Game Screenshots
 
-* Main Menu
-<img src="images/MainMenu.png" alt="Main Menu"/>
+- Main Menu
+  <img src="images/MainMenu.png" alt="Main Menu"/>
 
-* Game Modes
-<img src="images/GameModes.png" alt="Game Modes"/>
+- Game Modes
+  <img src="images/GameModes.png" alt="Game Modes"/>
 
-* Choose Names
-<img src="images/ChooseNames.png" alt="Choose Names"/>
+- Choose Names
+  <img src="images/ChooseNames.png" alt="Choose Names"/>
 
-* Game Play
-<img src="images/GamePlay.png" alt="Game Play"/>
+- Game Play
+  <img src="images/GamePlay.png" alt="Game Play"/>
 
-* Game Settings
-<img src="images/GameSettings.png" alt="Game Settings"/>
+- Game Settings
+  <img src="images/GameSettings.png" alt="Game Settings"/>
 
-* Help
-<img src="images/Help.png" alt="Help"/>
+- Help
+  <img src="images/Help.png" alt="Help"/>
